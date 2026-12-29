@@ -3,8 +3,9 @@
 import os
 os.environ['OPENBLAS_NUM_THREADS'] = '1'
 import numpy as np
-from scipy.ndimage import gaussian_filter
 from astropy.io import fits
+
+from image_filters import smooth
 
 imlist = np.genfromtxt('dates',usecols=(0),dtype=str) 
 
@@ -18,9 +19,7 @@ for im in np.nditer(imlist):
     except:
         continue
     data = fin[0].data
-#    sdata = gaussian_filter(data,0.45,mode='constant')
-    sdata = gaussian_filter(data,0.9,mode='constant')
-#    sdata = gaussian_filter(data,1.8,mode='constant')
+    sdata = smooth(data)
 
 #    fits.writeto('interp_'+im,sdata,overwrite=True)
 
