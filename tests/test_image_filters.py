@@ -14,16 +14,21 @@ def image(seed=1):
     return data
 
 
+def test_strap_backgrounds_touch_but_do_not_overlap():
+    for strap, (left, right) in zip(filters.strap_indexes, filters.bkg_indexes):
+        assert left[1] == strap[0] and right[0] == strap[-1] + 1
+
+
 def test_straps_change_only_strap_columns():
     data = image()
-    data[:, 117:131] += 500
+    data[:, 117:133] += 500
     before = data.copy()
     out = filters.correct_straps(data)
     assert np.array_equal(data, before)
     straps = np.zeros(2136, bool)
     straps[np.concatenate(filters.strap_indexes)] = True
     assert np.array_equal(out[:, ~straps], data[:, ~straps])
-    assert abs(np.median(out[20:2050, 117:131])) < 5
+    assert abs(np.median(out[20:2050, 117:133])) < 5
 
 
 def test_background_matches_2d_filters():
