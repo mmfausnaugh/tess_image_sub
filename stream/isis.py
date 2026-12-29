@@ -35,7 +35,11 @@ ERRORS = {1: 'cannot read the config file',
 Subtraction = namedtuple('Subtraction', 'diff coeffs sum_kernel status')
 
 
-class SubtractError(RuntimeError):
+class IsisError(RuntimeError):
+    """The library is missing."""
+
+
+class SubtractError(IsisError):
     """A subtraction failed.
 
     If only some sub-regions failed, ``result`` holds the Subtraction, with
@@ -47,30 +51,35 @@ class SubtractError(RuntimeError):
         self.result = result
 
 
-class _Layout(ctypes.Structure):
+class Layout(ctypes.Structure):
     _fields_ = [(name, ctypes.c_int) for name in
                 ('nx', 'ny', 'step_x', 'step_y', 'border', 'ncoeffs')]
 
 
-def _load(path=None):
+def array_type(dtype):
+    """The ctypes type of a C-ordered array."""
+    return np.ctypeslib.ndpointer(dtype, flags='C_CONTIGUOUS')
+
+
+def load_library(directory, name, path=None):
+    """Load a library from a directory of isis, or from the given path."""
     if path is None:
         if 'ISIS_DIR' not in os.environ:
-            raise SubtractError('set ISIS_DIR to the isis directory')
-        path = os.path.join(os.environ['ISIS_DIR'], 'subtract',
-                            'libisis_subtract.so')
+            raise IsisError('set ISIS_DIR to the isis directory')
+        path = os.path.join(os.environ['ISIS_DIR'], directory, name)
     if not os.path.isfile(path):
-        raise SubtractError('%s not found, run "make library" in the subtract '
-                            'directory of isis' % path)
-    lib = ctypes.CDLL(os.path.abspath(path))
+        raise IsisError('%s not found, run "make library" in the %s '
+                            'directory of isis' % (path, directory))
+    return ctypes.CDLL(os.path.abspath(path))
 
-    def array(dtype):
-        return np.ctypeslib.ndpointer(dtype, flags='C_CONTIGUOUS')
 
+def _load(path=None):
+    lib = load_library('subtract', 'libisis_subtract.so', path)
+    doubles = array_type(np.float64)
     lib.isis_subtract_setup.argtypes = [ctypes.c_char_p, ctypes.c_int,
-                                        ctypes.c_int, ctypes.POINTER(_Layout)]
-    lib.isis_subtract.argtypes = [array(np.float64), array(np.float64),
-                                  array(np.float32), array(np.float64),
-                                  array(np.float64), array(np.intc)]
+                                        ctypes.c_int, ctypes.POINTER(Layout)]
+    lib.isis_subtract.argtypes = [doubles, doubles, array_type(np.float32),
+                                  doubles, doubles, array_type(np.intc)]
     lib.isis_subtract_free.argtypes = []
     lib.isis_subtract_free.restype = None
     return lib
@@ -91,7 +100,7 @@ class Subtractor:
         if self.ref.ndim != 2:
             raise ValueError('the reference must be a 2D array')
         self._lib = _load(library)
-        self.layout = _Layout()
+        self.layout = Layout()
         Subtractor._active = None
         height, width = self.ref.shape
         code = self._lib.isis_subtract_setup(os.fsencode(config), width, height,
