@@ -1,4 +1,4 @@
-"""The library measures what Cphot measures.
+"""The library measures what Cphot measures, apart from the PSF interpolation.
 
 Needs ISIS_DIR, with these built in it:
     subtract:  make -B mrj_phot library
@@ -53,9 +53,8 @@ def run(pair, tmp_path_factory):
         for k in range(200):
             f.write('%.6f %.6f %i %i lc_%03i\n'
                     % (x[k], y[k], np.floor(x[k]+.5), np.floor(y[k]+.5), k))
-    # Cphot's spline fails for a PSF that sums to 1, and it then interpolates
-    # linearly. With a large PSF the spline works. Cover both.
-    fits.writeto(path/'psf0.fits', psf(.2, -.1, 1.1, 1.4).astype('f4'))
+    # Cphot's spline fails for a PSF that sums to 1, and works for these.
+    fits.writeto(path/'psf0.fits', (1e3*psf(.2, -.1, 1.1, 1.4)).astype('f4'))
     fits.writeto(path/'psf1.fits', (1e3*psf(-.1, .3)).astype('f4'))
     (path/'psf_table').write_text('psf0.fits 0 0 600 1100 0 0\n'
                                   'psf1.fits 600 0 1200 1000 0 0\n')
@@ -90,6 +89,29 @@ def test_matches_cphot(pair, run):
     np.testing.assert_allclose(got.err, err, rtol=2e-6, atol=1e-4)
     np.testing.assert_allclose(got.sky[0], sky, rtol=2e-6, atol=3e-3)
     np.testing.assert_allclose(got.flux[1], 2*got.flux[0], rtol=1e-9)
+
+
+def test_recovers_known_fluxes_with_a_psf_that_sums_to_1(pair):
+    """Stars at many sub-pixel positions.  Cphot is up to 6% high here."""
+    ref, _ = pair
+    layout = Subtractor(CONFIG, ref).layout
+    dx, dy = [a.ravel() for a in np.meshgrid(np.linspace(-.5, .5, 7),
+                                             np.linspace(-.5, .5, 7))]
+    xi, yi = 60 + 40*(np.arange(49) % 7), 60 + 40*(np.arange(49)//7)
+    image = np.zeros(SHAPE)
+    for x, y, u, v in zip(xi, yi, dx, dy):
+        image[y-16:y+17, x-16:x+17] += 1e6*psf(u, v)
+    # the first kernel shape, with the same weight in every sub-region
+    coeffs = np.zeros((layout.nx*layout.ny, layout.ncoeffs))
+    coeffs[:, 1] = 1.
+    flux = {}
+    for scale in (1., 1e3):
+        phot = Photometer(CONFIG, PHOT_CONFIG, layout, xi+dx, yi+dy, xi, yi,
+                          scale*psf()[None], np.zeros(49, int))
+        flux[scale] = phot.measure([image], np.full(SHAPE, 1e4), coeffs).flux[0]
+    centered = flux[1.][24]
+    assert abs(flux[1.]/centered - 1).max() < 0.01
+    np.testing.assert_allclose(flux[1.], 1e3*flux[1e3], rtol=1e-6)
 
 
 def test_failed_region_is_nan(pair, run):

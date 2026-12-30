@@ -1,7 +1,9 @@
 """Forced PSF photometry of many sources on NumPy arrays.
 
 Calls the library built with ``make library`` in the ``Cphot`` directory of the
-isis repository.  It measures what ``Cphot`` measures, without files.
+isis repository.  It measures what ``Cphot`` measures, without files.  One thing
+differs: ``Cphot`` interpolates a PSF that sums to 1 linearly, which makes its
+fluxes a few percent too high.  The library uses a cubic spline instead.
 
     from stream.isis import Subtractor
     from stream.photometry import Photometer, read_psf_table, read_sources
