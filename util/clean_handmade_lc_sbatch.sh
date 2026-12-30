@@ -22,7 +22,7 @@ echo "check: " $sector $suse $cam $ccd $coordifle $indir
 fluxcal.py --photfile ./phot.data --infiles ${DATA_DIR}/s"$suse"/"cam$cam""-ccd$ccd"/ref.fits 
 mv ref_gaussian_psf_flux.txt "$indir"/ref_gaussian_psf_flux.txt
 
-${PIPELINE_DIR}/util/clean_handmade_lc.py  $indir/lc_* --fluxcal "$indir"/ref_gaussian_psf_flux.txt --metafile $4 #--decimal
+${PIPELINE_DIR}/util/clean_handmade_lc.py  $indir/lc_* --fluxcal "$indir"/ref_gaussian_psf_flux.txt --metafile $coordfile #--decimal
 
 #rm clean_lcs.o* $LOG_DIR
 #rm clean_lcs.e* $LOG_DIR

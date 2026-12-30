@@ -45,16 +45,18 @@ catalog_directory_lookup = {
 
 def parse_sector_cam_ccd_cat(ifile):
         wdir = os.path.abspath(os.path.dirname(ifile))
-        sector_search = re.search('s(\d\d\d\d)',wdir)
+        print(wdir)
+        #sector_search = re.search('s(\d\d\d\d)',wdir)
+        sector_search = re.search(r'sector(\d*)',wdir)
         sector = int(sector_search.group(1))
         
         #cam, ccd number
-        cam_search = re.search('cam(\d)',wdir)
+        cam_search = re.search(r'cam(\d)',wdir)
         cam = cam_search.group(1)
-        ccd_search = re.search('ccd(\d)',wdir)
+        ccd_search = re.search(r'ccd(\d)',wdir)
         ccd = ccd_search.group(1)
 
-        cat_search = re.search('lc_(\w*)', wdir)
+        cat_search = re.search(r'lc_(\w*)', wdir)
         cat_identity = cat_search.group(1)
         catuse = catalog_lookup[cat_identity]
         return sector, cam, ccd, catuse, cat_identity
@@ -89,6 +91,15 @@ def get_meta_data(ifile, cat):
                 m = np.in1d(cat.obj_name, np.uint64(obj) )
         else:
                 m = np.in1d(cat.obj_name, obj )
+
+        try:
+                print(cat.obj_name[m][0])
+        except:
+                print('in the exception!!!')
+                print(ifile)
+                print(cat.obj_name)
+                print(any(m))
+                print(cat.obj_name[m])
         return {'name':cat.obj_name[m][0], 
                 'RA':cat.ra[m][0],
                 'DEC':cat.dec[m][0]
@@ -140,7 +151,8 @@ def clean_lc(ifile, metadata,
 
         if not multisector:
                 sector_idx = wdir.find('sector')
-                sector_search = re.search('s(\d\d\d\d)',wdir)
+                #sector_search = re.search('s(\d\d\d\d)',wdir)
+                sector_search = re.search(r'sector(\d*)',wdir)
                 sector = int(sector_search.group(1))
                 sector = "sector{:d}".format(sector)
                 

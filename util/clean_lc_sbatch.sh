@@ -9,10 +9,19 @@
 #SBATCH --cpus-per-task 2 
 #SBATCH --ntasks=16
 
+
+#usage:
+#sbatch clean_lc_sbatch.sh 104 lc_discovery
+
+
+sector=$1
+suse=$(printf "%04d"  $1)
+indir=$2
+
 for i in 1 2 3 4; do
     for j in 1 2 3 4; do
-	cd "cam$i""-ccd$j"
-	srun --ntasks=1 --cpus-per-task=${SLURM_CPUS_PER_TASK} --account=${ACCOUNT} fluxcal.py --photfile "$1"/phot.data --infiles ref.fits &
+	cd "cam$i""_ccd$j"
+	srun --ntasks=1 --cpus-per-task=${SLURM_CPUS_PER_TASK} --account=${ACCOUNT} fluxcal.py --photfile ./phot.data --infiles ${DATA_DIR}/s"$suse"/"cam$i""-ccd$j"/ref.fits &
 	cd ..
     done
 done
@@ -20,9 +29,9 @@ wait
 
 for i in 1 2 3 4; do
     for j in 1 2 3 4; do
-	cd "cam$i""-ccd$j"
-	mv ref_gaussian_psf_flux.txt "$1"
-	srun --ntasks=1 --cpus-per-task=${SLURM_CPUS_PER_TASK} --account=${ACCOUNT} ${PIPELINE_DIR}/util/clean_lc.py  "$1"/lc_* --fluxcal "$1"/ref_gaussian_psf_flux.txt &
+	cd "cam$i""_ccd$j"
+	mv ref_gaussian_psf_flux.txt "$indir"
+	srun --ntasks=1 --cpus-per-task=${SLURM_CPUS_PER_TASK} --account=${ACCOUNT} ${PIPELINE_DIR}/util/clean_lc.py  "$indir"/lc_* --fluxcal "$indir"/ref_gaussian_psf_flux.txt &
 	cd ..
     done
 done
