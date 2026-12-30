@@ -50,9 +50,11 @@ for (( ii=$SLURM_ARRAY_TASK_ID; ii<=$nelements; ii+=$n_tasks )); do
     lc_main="$outbase/$lcdir/$f"
     lc_bkg="$outbase/bkg_phot/$lcdir/$f"
 
-    # Sort and deduplicate by first column (timestamp), in-place
-    sort -nuk1 "$lc_main" > "${lc_main}.tmp" && mv "${lc_main}.tmp" "$lc_main"
-    sort -nuk1 "$lc_bkg"  > "${lc_bkg}.tmp"  && mv "${lc_bkg}.tmp"  "$lc_bkg"
+    # Merge the slice files into the output, sorted and deduplicated by timestamp.
+    # The output is also an input (listed last, so slice rows win ties), so a
+    # rerun after a partial deletion cannot lose rows.  On failure, skip deletion.
+    sort -nuk1 -o "$lc_main" "$dtarget"/o??/slice*/"$lcdir/$f"          "$lc_main" || continue
+    sort -nuk1 -o "$lc_bkg"  "$dtarget"/o??/slice*/bkg_phot/"$lcdir/$f" "$lc_bkg"  || continue
 
     ncheck=$( wc -l < "$lc_main" )
     ncheck2=$( wc -l < "$lc_bkg" )
