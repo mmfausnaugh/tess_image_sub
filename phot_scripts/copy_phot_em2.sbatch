@@ -25,6 +25,10 @@ lcdir=$5
 
 echo "sector use: $sectoruse  cam: $cam  ccd: $ccd  orbit: $o  lcdir: $lcdir"
 
+# This job only creates the (empty) output files.  clean_phot_em2.sbatch fills
+# them from the slices, with one task per light curve, so that no output file
+# ever has more than one writer.
+
 # Create output directories before any copy_phot task runs
 mkdir -p "$dhome/sector${sector}/cam${cam}_ccd${ccd}/$lcdir"
 mkdir -p "$dhome/sector${sector}/cam${cam}_ccd${ccd}/bkg_phot/$lcdir"
@@ -51,11 +55,11 @@ for (( ii=1; ii<=nelements; ii++ )); do
         echo "  slice dir contents: $(ls "$slice_dir" 2>&1)" >&2
         continue
     fi
-    echo "Copying lc files from: $(pwd)"
+    echo "Creating outputs for lc files in: $(pwd)"
 
     if compgen -G "lc_*" > /dev/null; then
         for f in lc_*; do
-            cat "$f" >> "$dhome/sector${sector}/cam${cam}_ccd${ccd}/$lcdir/$f"
+            touch "$dhome/sector${sector}/cam${cam}_ccd${ccd}/$lcdir/$f"
         done
     else
         echo "WARNING: No lc_* files found in $(pwd)" >&2
@@ -67,11 +71,11 @@ for (( ii=1; ii<=nelements; ii++ )); do
         cd "$dhome"
         continue
     fi
-    echo "Copying bkg lc files from: $(pwd)"
+    echo "Creating outputs for bkg lc files in: $(pwd)"
 
     if compgen -G "lc_*" > /dev/null; then
         for f in lc_*; do
-            cat "$f" >> "$dhome/sector${sector}/cam${cam}_ccd${ccd}/bkg_phot/$lcdir/$f"
+            touch "$dhome/sector${sector}/cam${cam}_ccd${ccd}/bkg_phot/$lcdir/$f"
         done
     else
         echo "WARNING: No lc_* files found in $(pwd)" >&2
